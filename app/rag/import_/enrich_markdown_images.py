@@ -243,8 +243,9 @@ def enrich_markdown_images(state: ImportGraphState) -> ImportGraphState:
     # 5.进行md_content内容替换
     new_md_content:str = replace_old_md_content(md_content,images_url,images_summary)
     # 6.进行new_md_content数据备份
-    new_md_content:str = backup_md_return_path(md_content,md_path_obj)
+    new_md_path:str = backup_md_return_path(md_content,md_path_obj)
     # 7. 更新state
     state['md_content'] = new_md_content
+    state["md_path"] = new_md_path
     # 8.返回结果
     return state

@@ -3,7 +3,7 @@ import json
 from app.process.import_.agent.state import ImportGraphState
 from pathlib import Path
 
-from app.rag.import_.config import CHUNK_SIZE, CHUNK_OVERLAP, CHUNK_MIN
+from app.rag.import_.config import CHUNK_SIZE, CHUNK_OVERLAP, CHUNK_MIN, CHUNK_MAX_SIZE
 from app.shared.runtime.logger import logger
 from typing import Any
 import re
@@ -138,7 +138,7 @@ def improve_chunk_size(chunks:list[dict[str,Any]]) -> list[dict[str,Any]]:
 
 
 def _contnent_split(chunk:dict[str,Any])  ->list[dict[str,Any]]:
-    current_title_chunks = list[dict[str,Any]] = []
+    current_title_chunks : list[dict[str,Any]] = []
     # 1.数据前置处理
     content:str = chunk.get("content")
     title  :str = chunk.get("title")

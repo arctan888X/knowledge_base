@@ -68,7 +68,22 @@ def validate_and_get_data(state: ImportGraphState) -> tuple[str, list[dict[str, 
             # （截图1在此处断开）
             # 这里原本应该有从 md_path 同级的 chunks.json 读取数据的代码：
             # chunks = json.loads(Path(md_path).parent.joinpath("chunks.json").read_text(encoding="utf-8"))
-            pass
+            chunks_path = Path(md_path).parent / "chunks.json"
+
+            if chunks_path.is_file():
+                try:
+                    chunks = json.loads(
+                        chunks_path.read_text(encoding="utf-8")
+                    )
+                except json.JSONDecodeError as exc:
+                    raise ValueError(
+                        f"chunks.json格式错误，无法读取：{chunks_path}"
+                    ) from exc
+
+                if not isinstance(chunks, list):
+                    raise ValueError(
+                        f"chunks.json内容不是列表：{chunks_path}"
+                    )
             # 如果读取备份文件后，chunks 依然是空的
         if not chunks:
             logger.error(f"chunks没有内容,读取备份文件也没有读取到,业务无法继续,提前终止!!")
@@ -85,7 +100,7 @@ def validate_and_get_data(state: ImportGraphState) -> tuple[str, list[dict[str, 
 def call_llm_item_name_recognition(chunks: list[dict[str, Any]], file_title: str,
                                    ITEM_NAME_RECOGNITION_CHUNKS_TOP_K=None) -> str:
     # 2.1 加载模型的客户端对象(llm/providers)
-    llm_client = llm_provider.chat(json_model=False)
+    llm_client = llm_provider.chat(model=None,json_model=False)
     # 2.2 加载提示词和封装提示词Message对象
     # 2.2.1 凑齐提示词需要的动态字符串 file_title / context = 没有 -> chunks拼接的内容
     # context -> 模型 -> item_name -> parent_title part content  parent_title part content
