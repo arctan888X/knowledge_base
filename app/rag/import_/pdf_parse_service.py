@@ -48,7 +48,6 @@ def apply_mineru_get_upload_url(pdf_file_name:str)  ->tuple[str,str]:
             {"name":pdf_file_name}
         ],
         "model_version":MINERU_MODEL_VERSION,
-        "extra_formats":["html"]
     }
     # 4.3 向对应的接口发起post方式请求，并等待获得结果
     url = f"{infra_config.mineru.base_url}/file-urls/batch"
@@ -100,7 +99,7 @@ def upload_file_to_url(upload_url:str,pdf_path_obj:Path)  ->None:
 def poll_mineru_zip_url(batch_id:str)  ->str:
     # 6.1 接收变量参数 临时变量接收值 最大轮询时间 / 轮询间隔时间 / 记录起始时间
     max_timeout  = MINERU_DOWNLOAD_TIMEOUT_SECONDS
-    interval_time= MINERU_DOWNLOAD_TIMEOUT_SECONDS
+    interval_time = 2
     start_time   = time.time()  #时间秒
 
     url = f"{infra_config.mineru.base_url}/extract-results/batch/{batch_id}"
@@ -137,7 +136,11 @@ def poll_mineru_zip_url(batch_id:str)  ->str:
             logger.error(f"轮询获取解析结果，业务状态出现异常，code为{code},异常是不可修复和重试，业务无法继续，提前终止！！")
             raise RuntimeError(f"轮询获取解析结果，业务状态出现异常，code为{code},异常是不可修复和重试，业务无法继续，提前终止！！")
         # 判断文件的解析状态state
-        result = json_data.get("data",{}).get("extract_result",[])[0]
+        results = (json_data.get("data") or {}).get("extract_result")
+        if not results:
+            time.sleep(interval_time)
+            continue
+        result = results[0]
         state = result.get("state")
 
         if state == "done":
@@ -147,11 +150,14 @@ def poll_mineru_zip_url(batch_id:str)  ->str:
             return full_zip_url
         elif state == "failed":
             # 解析失败了
-            logger.error(f"文件解析失败，业务无法继续，提前终止！！")
-            raise RuntimeError(f"文件解析失败，业务无法继续，提前终止！")
+            reason = result.get("err_msg") or "MinerU 未返回具体原因"
+            message = f"MinerU 文件解析失败（批次 {batch_id}）：{reason}"
+            logger.error(message)
+            raise RuntimeError(message)
         else:
             #正在解析中
             logger.info(f"文件正在解析中，当前状态为{state},稍后重试")
+            time.sleep(interval_time)
 
 """
 download_and_extract_md(zip_file_url:str,pdf不带后缀名的名称上stem:str) ->str:
