@@ -1,7 +1,7 @@
 from minio import Minio
+from urllib.parse import quote
 
 from app.shared.clients.minio_utils import get_minio_client
-from app.infra.config.providers import infra_config
 
 from app.shared.config.minio_config import minio_config
 class MinIOGateway:
@@ -21,7 +21,7 @@ class MinIOGateway:
     @property
     def image_dir(self) -> str:
         """获取 MinIO 中存放图片的目录路径（从全局配置读取）"""
-        return minio_config.minio_img_dir
+        return minio_config.minio_img_dir.strip("/")
 
     # 获取客户端对象
     @property
@@ -38,12 +38,12 @@ class MinIOGateway:
         :return: 可直接访问的 MinIO 图片完整URL
         """
         # 根据配置决定使用 http 还是 https
-        protocol = "https" if infra_config.minio_config.minio_secure else "http"
+        protocol = "https" if minio_config.minio_secure else "http"
 
         # 拼接最终可访问的图片在线地址
         return (
-            f"{protocol}://{infra_config.minio_config.endpoint}/"
-            f"{self.bucket_name}{self.image_dir}/{stem}/{image_name}"
+            f"{protocol}://{minio_config.endpoint}/"
+            f"{self.bucket_name}/{quote(f'{self.image_dir}/{stem}/{image_name}', safe='/')}"
         )
 
 

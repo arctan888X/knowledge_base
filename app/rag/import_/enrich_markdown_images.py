@@ -59,8 +59,10 @@ def scan_iamges_info(images_path_obj: Path, md_content: str) -> list[tuple[str, 
     images_info_list: list[tuple[str, Path, tuple[str, str]]] = []
     # 2.2 循环每一张图片对象
     for image_file_obj in generator:
-        if image_file_obj.suffix not in SUPPORTED_IMAGE_SIZES:
-            logger.debug(f"{image_file_obj.name}不是图片，跳过，进行下一张处理!")
+        # if image_file_obj.suffix not in SUPPORTED_IMAGE_SIZES:
+        #     logger.debug(f"{image_file_obj.name}不是图片，跳过，进行下一张处理!")
+        #     continue
+        if image_file_obj.suffix.lower() not in SUPPORTED_IMAGE_EXTENSIONS:
             continue
         # 2.2.1 定义这个图片的正则规则
         image_name: str = image_file_obj.name
@@ -92,12 +94,12 @@ def scan_iamges_info(images_path_obj: Path, md_content: str) -> list[tuple[str, 
 def summary_image_info(image_info:list[tuple[str,Path,tuple[str,str]]],root_folder:str) -> dict[str,str]:
     # 3.1 数据准备工作 初始化一个视觉模型对象  | 定义一个接受数据的字典
     images_summary:dict[str,str] = {}
-    vision_model = llm_provider.vision_chat(model="gpt-4o")
+    vision_model = llm_provider.vision_chat(model="deepseek-flash")
     # 3.2 环处理每一张图片  for str,Path,context in list[tuple[str,Path,tuple[str,str]]]
     for image_name,image_path_obj,image_context in image_info:
         # 3.3 封装模型提示词信息
         # 3.3.1 图片的描述 包裹上下文信息一段提示词
-        image_des :str = load_prompt("image_summary",image_context=image_context,root_folder=root_folder)
+        image_des :str = load_prompt("image_summary",image_content=image_context,root_folder=root_folder)
         image_type:str = guess_type(image_name)[0]
         image_base64:str = base64.b64encode(image_path_obj.read_bytes()).decode("utf-8")
         message = HumanMessage(
@@ -137,13 +139,13 @@ def upload_image_to_minio(image_info:list[tuple[str,Path,tuple[str,str]]],stem) 
          bucket_name=minio_gateway.bucket_name,
          # 桶名  -> /图片前缀/文件名/ <- 图片.png
          # 注意：要求必须不能使用/开始
-         prefix=minio_gateway.image_dir[1:] + "1" + stem ,
+         prefix=minio_gateway.image_dir + "/" + stem + "/",
          recursive=True
     )
      # 4.3 批量删除旧图片对象
     if objects:
         # 查询到了之前文件有对应图片，进行删除
-        delete_object_list = [DeleteObject(obj.object.name) for obj in objects ]
+        delete_object_list = [DeleteObject(obj.object_name) for obj in objects ]
         errors = minio_client.remove_objects(
             bucket_name=minio_gateway.bucket_name,
             delete_object_list=delete_object_list
@@ -243,7 +245,7 @@ def enrich_markdown_images(state: ImportGraphState) -> ImportGraphState:
     # 5.进行md_content内容替换
     new_md_content:str = replace_old_md_content(md_content,images_url,images_summary)
     # 6.进行new_md_content数据备份
-    new_md_path:str = backup_md_return_path(md_content,md_path_obj)
+    new_md_path:str = backup_md_return_path(new_md_content,md_path_obj)
     # 7. 更新state
     state['md_content'] = new_md_content
     state["md_path"] = new_md_path

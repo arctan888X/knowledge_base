@@ -46,7 +46,7 @@ def _set_bucket_policy(bucket_name: str) -> str:
                 "Effect": "Allow",  # 策略效果：允许访问
                 "Principal": {"AWS": ["*"]},  # 授权对象：所有用户
                 "Action": ["s3:GetObject"],  # 授权操作：读取桶内对象
-                "Resource": [f"arn:aws:s3:::{bucket_name}/*"],  # 授权范围：桶内所有对象
+                "Resource": [f"arn:aws:s3:::{bucket_name}/upload-images/*"],  # 授权范围：桶内所有对象
             }
         ],
     }
@@ -66,11 +66,11 @@ def _create_bucket_ready(client: Minio):
     if not client.bucket_exists(bucket_name):
         client.make_bucket(bucket_name)  # 不存在则创建桶
         # 为新桶设置访问策略（允许公开读取，适配图片在线访问需求）
-        client.set_bucket_policy(bucket_name, _set_bucket_policy(bucket_name))
-        logger.info(f"MinIO桶 {bucket_name} 已创建，并设置访问策略")
-    else:
-        # 桶已存在，仅打印日志，不重复操作
-        logger.info(f"MinIO桶 {bucket_name} 已存在，无需重复创建")
+    client.set_bucket_policy(
+        bucket_name,
+        _set_bucket_policy(bucket_name)
+    )
+    logger.info(f"MinIO桶 {bucket_name} 已创建，并设置访问策略")
 
 
 def get_minio_client() -> Minio:

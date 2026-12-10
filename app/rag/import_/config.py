@@ -12,7 +12,7 @@ MINERU_DOWNLOAD_TIMEOUT_SECONDS = 600
 # 图片上下文的长度，约定100个字符
 IMAGE_CONTEXT_CHAR_LENGTH = 100
 
-SUPPORTED_IMAGE_EXTENSIONS = {".jpg","jpeg",".png",".gif",".bmp",".webp"}
+SUPPORTED_IMAGE_EXTENSIONS = {".jpg",".jpeg",".png",".gif",".bmp",".webp"}
 
 
 # 文本切块最大长度：单个文本块最多包含 1000 字符（防止过长导致向量失真）

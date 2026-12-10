@@ -37,11 +37,11 @@ def remove_sse_queue(session_id: str):
     print(f"[SSE] Removing queue for session: {session_id}")
     _session_stream.pop(session_id, None)
 
-def _sse_pack(event: str, data: Dict[str, Any]) -> str:
+def _sse_pack(event: str, data: Dict[str, Any]) -> Dict[str, str]:
     """打包 SSE 消息格式"""
     payload = json.dumps(data, ensure_ascii=False)
     # print(f"[SSE] Packing event: {event}, payload: {payload[:50]}...")
-    return f"event: {event}\ndata: {payload}\n\n"
+    return {"event": event, "data": payload}
 
 def push_to_session(session_id: str, event: str, data: Dict[str, Any]):
     """
