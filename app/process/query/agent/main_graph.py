@@ -30,7 +30,7 @@ def after_node_item_name_confirm(state:QueryGraphState):
     if not state.get("item_names"):
         logger.info(f"没有识别到明确的item_names,也无法继续，提前终止！！")
         # 不存在
-        return END
+        return "node_answer_output"
     else:
         # 存在
         logger.info(f"识别到明确的item_names:{state.get('item_names')},正常进行多路并行检索")
@@ -39,7 +39,7 @@ def after_node_item_name_confirm(state:QueryGraphState):
 # (在这个字典里，明明白白写了 4 个键值对，所以在图编译时，LangGraph 的底层代码或静态检查工具就能直接解析出：从 node_item_name_confirm 出发，有可能通往 END、node_search_embedding 等 4 个不同的地方。)
 # 优势2：条件边返回的值不等于目标节点名，可以在此处进行映射！
 path_map: dict = {
-    END: END,
+    "node_answer_output":"node_answer_output",
     "node_search_embedding": "node_search_embedding",
     "node_search_embedding_hyde": "node_search_embedding_hyde",
     "node_web_search_mcp": "node_web_search_mcp"

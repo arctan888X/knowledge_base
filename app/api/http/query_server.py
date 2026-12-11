@@ -4,15 +4,17 @@ from mimetypes import guess_type
 
 from sse_starlette import EventSourceResponse
 
-from app.api.schema.query_schema import QueryAsyncResponse, QueryRequest, QueryResponse
+from app.api.schema.query_schema import QueryAsyncResponse, QueryRequest, QueryResponse, HistoryDeleteResponse, \
+    HistoryItemResponse, HistoryResponse
 from app.process.query.agent.main_graph import query_graph_app
 from app.process.query.agent.state import QueryGraphState, create_query_default_state
 from app.shared.runtime.logger import logger, PROJECT_ROOT
 from pathlib import Path
 from fastapi.requests import Request
 from app.shared.utils.sse_utils import sse_generator,push_to_session,SSEEvent,create_sse_queue
-from app.shared.utils.task_utils import update_task_status, TASK_STATUS_PENDING, TASK_STATUS_FAILED, \
-    TASK_STATUS_COMPLETED, TASK_STATUS_PROCESSING, clear_task
+from app.shared.utils.task_utils import update_task_status, TASK_STATUS_PENDING, TASK_STATUS_FAILED, TASK_STATUS_COMPLETED, TASK_STATUS_PROCESSING, clear_task
+from app.infra.persistence.history_repository import history_repository
+
 
 app = FastAPI(description="查询模块的接口")
 
@@ -101,6 +103,40 @@ def query(tasks:BackgroundTasks,query:QueryRequest):
             done_list=[],
             image_urls=[]
         )
+
+# 接口5: 清空历史聊天记录
+@app.delete("/history/{session_id}")
+def clear_history(session_id:str):
+    deleted_count =  history_repository.clear_session(session_id=session_id)
+    logger.info(f"完成{session_id}的历史记录清空,共计删除:{deleted_count}条!")
+    return HistoryDeleteResponse(
+        message=f"完成{session_id}的历史记录清空,共计删除:{deleted_count}条!",
+        deleted_count=deleted_count
+    )
+
+# 接口6: 查询聊天记录
+@app.get("/history/{session_id}")
+def list_history(session_id:str):
+    history_message:list[dict] = history_repository.list_recent(session_id=session_id,limit=20)
+    item_list:list[HistoryItemResponse] = [
+        HistoryItemResponse(
+            id=str(message_dict.get("_id")) , # ObjectId -> str
+            session_id = session_id,
+            role=message_dict.get("role"),
+            text=message_dict.get("text"),
+            rewritten_query=message_dict.get("rewritten_query"),
+            item_names = message_dict.get("item_names",[]),
+            image_urls=message_dict.get("image_urls",[]),
+            ts = message_dict.get("ts")
+        )
+        for message_dict in history_message
+    ]
+    logger.info(f"查询{session_id}对应的聊天记录,共查询到:{len(item_list)}条记录!")
+    return HistoryResponse(
+        session_id=session_id,
+        items=item_list
+    )
+
 
 if __name__ == "__main__":
     import uvicorn
